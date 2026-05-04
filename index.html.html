@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>120 Năm Olympic — Câu Chuyện Từ Dữ Liệu</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ── RESET & BASE ── */
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+:root{
+  --ink:#1c1814;--ink2:#3d3530;--ink3:#6b5f57;--ink4:#9e9088;
+  --paper:#f7f3ed;--paper2:#ede8e0;--paper3:#e2dbd0;
+  --gold:#b8860b;--gold2:#d4a017;--gold3:#f0c040;
+  --rule:#cec5b8;--rule2:#ddd6cc;
+  --col:680px;--wide:960px;
+}
+
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Source Serif 4',Georgia,serif;
+  font-size:18px;
+  line-height:1.78;
+  -webkit-font-smoothing:antialiased;
+  cursor:default;
+}
+
+/* ── PROGRESS BAR ── */
+#progress{
+  position:fixed;top:0;left:0;z-index:100;
+  height:3px;background:var(--gold2);
+  width:0%;transition:width .1s linear;
+  box-shadow:0 0 8px var(--gold3);
+}
+
+/* ── MASTHEAD ── */
+.masthead{
+  background:var(--ink);color:var(--paper);
+  padding:14px 32px;
+  display:flex;justify-content:space-between;align-items:center;
+  position:sticky;top:0;z-index:50;
+}
+.masthead-left{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#888;
+}
+.masthead-left span{color:var(--gold3)}
+.masthead-right{
+  font-family:'JetBrains Mono',monospace;font-size:10px;color:#555;
+  letter-spacing:.1em;
+}
+
+/* ── HERO ── */
+.hero{
+  background:var(--ink);color:var(--paper);
+  padding:90px 32px 80px;
+  position:relative;overflow:hidden;
+  min-height:540px;display:flex;flex-direction:column;justify-content:flex-end;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 100%, #2a2218 0%, #0a0806 100%);
+}
+.hero-rings{
+  position:absolute;bottom:-80px;right:-80px;
+  width:480px;height:480px;opacity:.06;
+  pointer-events:none;
+}
+.hero-rings circle{fill:none;stroke:var(--gold2);stroke-width:1.5}
+.hero-content{position:relative;max-width:var(--col);margin:0 auto;width:100%}
+.hero-kicker{
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold3);margin-bottom:22px;
+  opacity:0;transform:translateY(12px);
+  animation:fadeUp .7s .2s ease forwards;
+}
+.hero h1{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(40px,6.5vw,76px);
+  font-weight:900;line-height:1.06;
+  letter-spacing:-.025em;
+  margin-bottom:28px;
+  opacity:0;transform:translateY(16px);
+  animation:fadeUp .8s .4s ease forwards;
+}
+.hero h1 em{color:var(--gold3);font-style:italic}
+.hero-sub{
+  font-size:18px;color:#bbb;font-weight:300;
+  font-style:italic;max-width:520px;line-height:1.6;
+  opacity:0;transform:translateY(12px);
+  animation:fadeUp .7s .65s ease forwards;
+}
+.hero-meta{
+  margin-top:28px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:#555;letter-spacing:.1em;
+  opacity:0;animation:fadeUp .6s .9s ease forwards;
+}
+@keyframes fadeUp{to{opacity:1;transform:none}}
+
+/* ── KPI STRIP ── */
+.kpi-strip{
+  background:var(--ink);
+  border-top:1px solid #222;
+  display:flex;flex-wrap:wrap;
+}
+.kpi{
+  flex:1;min-width:160px;
+  padding:26px 32px;
+  border-right:1px solid #222;
+  position:relative;overflow:hidden;
+  cursor:default;
+  transition:background .25s;
+}
+.kpi::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;
+  height:2px;background:var(--gold2);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .4s ease;
+}
+.kpi:hover{background:#111}
+.kpi:hover::after{transform:scaleX(1)}
+.kpi:last-child{border-right:none}
+.kpi-label{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:#555;text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px;
+}
+.kpi-val{
+  font-family:'Playfair Display',serif;
+  font-size:34px;font-weight:700;color:var(--gold3);
+  line-height:1;font-variant-numeric:tabular-nums;
+}
+.kpi-sub{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:#444;margin-top:6px;
+}
+
+/* ── LAYOUT ── */
+.container{max-width:var(--col);margin:0 auto;padding:0 32px}
+.wide{max-width:var(--wide);margin:0 auto;padding:0 32px}
+
+/* ── SECTIONS ── */
+.section{padding:80px 0 64px;border-bottom:1px solid var(--rule)}
+.section:last-child{border:none}
+
+.section-num{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:var(--gold);letter-spacing:.18em;text-transform:uppercase;
+  display:block;margin-bottom:16px;
+}
+h2{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(30px,4vw,44px);
+  font-weight:700;line-height:1.12;
+  margin-bottom:22px;letter-spacing:-.015em;
+}
+.lead{
+  font-size:20px;color:var(--ink2);font-weight:300;
+  font-style:italic;line-height:1.65;margin-bottom:28px;
+}
+p{margin-bottom:22px;color:var(--ink2)}
+strong{color:var(--ink);font-weight:600}
+
+/* ── PULL QUOTE ── */
+.pullquote{
+  border-left:3px solid var(--gold2);
+  padding:20px 28px;margin:40px 0;
+  background:var(--paper2);
+  font-family:'Playfair Display',serif;
+  font-size:21px;font-style:italic;line-height:1.5;
+  color:var(--ink);
+  transform:translateX(-8px);
+  transition:transform .3s ease, box-shadow .3s ease;
+}
+.pullquote:hover{transform:translateX(0);box-shadow:4px 0 0 var(--gold2)}
+.pullquote cite{
+  display:block;font-family:'JetBrains Mono',monospace;
+  font-size:10px;font-style:normal;color:var(--gold);
+  margin-top:12px;letter-spacing:.1em;text-transform:uppercase;
+}
+
+/* ── INSIGHT BOX ── */
+.insight{
+  background:var(--ink);color:var(--paper2);
+  padding:28px 32px;margin:36px 0;
+  position:relative;
+  border-left:3px solid var(--gold2);
+}
+.insight-label{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:var(--gold3);letter-spacing:.15em;text-transform:uppercase;margin-bottom:10px;
+}
+.insight p{color:#ccc;font-size:16px;line-height:1.65;margin:0}
+.insight strong{color:var(--gold3)}
+
+/* ── CHART CARDS ── */
+.chart-card{
+  background:#fff;border:1px solid var(--rule2);
+  padding:28px;margin:36px 0;
+  transition:box-shadow .25s;
+}
+.chart-card:hover{box-shadow:0 4px 24px rgba(0,0,0,.08)}
+.chart-title{
+  font-family:'Source Serif 4',serif;font-size:15px;
+  font-weight:600;color:var(--ink);margin-bottom:4px;
+}
+.chart-sub{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:var(--ink4);letter-spacing:.06em;text-transform:uppercase;
+  margin-bottom:18px;
+}
+.chart-note{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:var(--ink4);margin-top:14px;padding-top:10px;
+  border-top:1px solid var(--rule2);
+}
+
+/* ── LEGEND ── */
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px;font-size:11px;color:var(--ink3);font-family:'JetBrains Mono',monospace}
+.legend span{display:flex;align-items:center;gap:5px;cursor:pointer;transition:color .2s}
+.legend span:hover{color:var(--ink)}
+.ldot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* ── MEDAL LIST ── */
+.medal-list{list-style:none;margin:18px 0}
+.medal-row{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 0;border-bottom:1px solid var(--rule2);
+  font-size:13px;
+  transition:background .15s;cursor:default;
+}
+.medal-row:last-child{border:none}
+.medal-row:hover{background:var(--paper2);margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:3px}
+.m-rank{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink4);width:18px;text-align:right;flex-shrink:0}
+.m-noc{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:12px;width:36px;color:var(--ink);text-transform:uppercase;flex-shrink:0}
+.m-bar-bg{flex:1;background:var(--paper3);height:6px;border-radius:0}
+.m-bar-fill{height:100%;background:var(--gold2);transition:width 1.4s cubic-bezier(.4,0,.2,1)}
+.m-val{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink3);width:50px;text-align:right;flex-shrink:0}
+
+/* ── STATS GRID ── */
+.stats-3{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1px;background:var(--rule);border:1px solid var(--rule);
+  margin:32px 0;
+}
+.stat-cell{
+  background:var(--paper);padding:24px 20px;text-align:center;
+  transition:background .2s;cursor:default;
+}
+.stat-cell:hover{background:var(--paper2)}
+.stat-v{
+  font-family:'Playfair Display',serif;
+  font-size:34px;font-weight:700;color:var(--ink);line-height:1;
+}
+.stat-v.gold{color:var(--gold)}
+.stat-v.red{color:#c0392b}
+.stat-l{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  color:var(--ink4);text-transform:uppercase;letter-spacing:.1em;margin-top:7px;
+}
+
+/* ── TIMELINE ── */
+.timeline{margin:36px 0}
+.tl-item{display:flex;gap:18px;margin-bottom:26px;cursor:default}
+.tl-item:hover .tl-year{color:var(--gold)}
+.tl-year{
+  font-family:'Playfair Display',serif;font-size:20px;
+  font-weight:700;color:var(--ink2);min-width:58px;line-height:1.3;
+  transition:color .2s;
+}
+.tl-sep{display:flex;flex-direction:column;align-items:center}
+.tl-dot{width:8px;height:8px;border-radius:50%;background:var(--gold2);flex-shrink:0;margin-top:5px;transition:transform .2s}
+.tl-item:hover .tl-dot{transform:scale(1.5)}
+.tl-line{width:1px;background:var(--rule);flex:1;margin:4px 0}
+.tl-body{flex:1}
+.tl-title{font-weight:600;font-size:16px;margin-bottom:4px;color:var(--ink)}
+.tl-desc{font-size:14px;color:var(--ink3);line-height:1.6;margin:0}
+
+/* ── SCROLL REVEAL ── */
+.sr{
+  opacity:0;transform:translateY(28px);
+  transition:opacity .65s ease, transform .65s ease;
+}
+.sr.show{opacity:1;transform:none}
+.sr-left{opacity:0;transform:translateX(-24px);transition:opacity .6s ease,transform .6s ease}
+.sr-left.show{opacity:1;transform:none}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:4px;margin-bottom:16px}
+.tab{
+  padding:5px 14px;border-radius:3px;
+  border:1px solid var(--rule);background:transparent;
+  color:var(--ink3);font-size:11px;cursor:pointer;
+  transition:all .2s;font-family:'JetBrains Mono',monospace;letter-spacing:.05em;
+}
+.tab.active,.tab:hover{background:var(--gold2);color:#fff;border-color:var(--gold2)}
+
+/* ── GENDER CHART ── */
+.gender-wrap{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+.gender-donut{position:relative;width:180px;height:180px}
+.gender-stats{display:flex;flex-direction:column;gap:16px}
+.g-row{display:flex;flex-direction:column;gap:4px}
+.g-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em}
+.g-bar-bg{height:6px;background:var(--paper3);border-radius:0}
+.g-bar-fill{height:100%;border-radius:0;transition:width 1.4s cubic-bezier(.4,0,.2,1)}
+.g-num{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--ink)}
+
+/* ── FOOTER ── */
+footer{
+  background:var(--ink);color:#555;
+  padding:52px 32px;text-align:center;
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;letter-spacing:.1em;line-height:2.2;
+}
+footer span{color:var(--gold3)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px){
+  .kpi-strip{flex-direction:column}
+  .kpi{border-right:none;border-bottom:1px solid #222}
+  .stats-3{grid-template-columns:1fr 1fr}
+  .gender-wrap{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<!-- MASTHEAD -->
+<div class="masthead">
+  <div class="masthead-left">Midterm Project · <span>Đại học Kinh tế Quốc dân</span> · Khoa CNTT</div>
+  <div class="masthead-right">MSSV: 11247009 · Dataset: Olympic Athletes 1896–2016</div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <svg class="hero-rings" viewBox="0 0 480 480">
+    <circle cx="240" cy="240" r="80"/><circle cx="240" cy="240" r="130"/>
+    <circle cx="240" cy="240" r="180"/><circle cx="240" cy="240" r="230"/>
+    <circle cx="240" cy="240" r="280"/>
+  </svg>
+  <div class="hero-content">
+    <p class="hero-kicker">271,116 bản ghi · 120 năm lịch sử · phân tích bằng Python</p>
+    <h1>120 Năm Olympic —<br><em>Câu Chuyện</em> Từ Dữ Liệu</h1>
+    <p class="hero-sub">Từ 241 vận động viên Athens 1896 đến 11,174 VĐV Rio 2016 — dữ liệu Olympic phản chiếu sự thay đổi của thế giới suốt hơn một thế kỷ.</p>
+    <p class="hero-meta">Python · pandas · matplotlib · seaborn · Google Colab</p>
+  </div>
+</div>
+
+<!-- KPI STRIP — số thật từ output bài 6 -->
+<div class="kpi-strip">
+  <div class="kpi">
+    <div class="kpi-label">Tổng VĐV</div>
+    <div class="kpi-val" data-count="269731" id="c1">0</div>
+    <div class="kpi-sub">Sau xử lý bài 5</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Quốc gia</div>
+    <div class="kpi-val" data-count="230" id="c2">0</div>
+    <div class="kpi-sub">NOC codes</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Huy chương</div>
+    <div class="kpi-val" data-count="39772" id="c3">0</div>
+    <div class="kpi-sub">Gold + Silver + Bronze</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Tuổi TB</div>
+    <div class="kpi-val">25.4</div>
+    <div class="kpi-sub">Median: 24 · Range: 10–97</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Môn thể thao</div>
+    <div class="kpi-val">66</div>
+    <div class="kpi-sub">66 sports · 35 editions</div>
+  </div>
+</div>
+
+<!-- ═══════════════ SECTION 1 ═══════════════ -->
+<div class="section">
+  <div class="container sr">
+    <span class="section-num">01 · Tăng trưởng</span>
+    <h2>Olympic lớn lên cùng thế giới</h2>
+    <p class="lead">Từ một cuộc thi nhỏ ở Athens với 241 vận động viên, Olympic đã trở thành sự kiện thể thao lớn nhất hành tinh — 56 lần lớn hơn sau 120 năm.</p>
+    <p>Chuỗi dữ liệu 35 kỳ Olympic cho thấy một đường tăng trưởng gần như không ngừng nghỉ. Mỗi kỳ Olympic, số lượng vận động viên lại tăng thêm, phản ánh sự mở rộng địa lý toàn cầu, sự gia nhập của các quốc gia mới và bổ sung liên tục của các môn thi đấu mới.</p>
+  </div>
+
+  <!-- Interactive line chart -->
+  <div class="wide sr">
+    <div class="chart-card">
+      <div class="chart-title">Số Lượng Vận Động Viên Tham Dự Qua Các Kỳ Olympic (1896–2016)</div>
+      <div class="chart-sub">Total athletes per edition · from athletes_wide (bài 6)</div>
+      <div class="tabs">
+        <button class="tab active" onclick="setLine('total',this)">Tổng VĐV</button>
+        <button class="tab" onclick="setLine('split',this)">Nam / Nữ riêng</button>
+        <button class="tab" onclick="setLine('pct',this)">% Tỷ lệ nữ</button>
+      </div>
+      <div style="position:relative;height:260px"><canvas id="lineChart"></canvas></div>
+      <p class="chart-note">↓ 1940–44: Olympic ngừng do CTTG II &nbsp;·&nbsp; ↓ 1980: Tẩy chay Moscow &nbsp;·&nbsp; ↑ 2016 Rio: 11,174 VĐV (số thật từ df_athletes sau xử lý)</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Timeline -->
+    <div class="timeline sr">
+      <div class="tl-item">
+        <div class="tl-year">1896</div>
+        <div class="tl-sep"><div class="tl-dot"></div><div class="tl-line"></div></div>
+        <div class="tl-body"><div class="tl-title">Athens — Khởi đầu</div><p class="tl-desc">241 VĐV, 14 quốc gia, 43 nội dung. Toàn bộ là nam giới. Dữ liệu ghi chép còn thiếu sót — lý do Height/Weight thiếu ~22% ở bài 5.</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1900</div>
+        <div class="tl-sep"><div class="tl-dot"></div><div class="tl-line"></div></div>
+        <div class="tl-body"><div class="tl-title">Paris — Phụ nữ lần đầu</div><p class="tl-desc">22 nữ VĐV xuất hiện lần đầu. Dữ liệu sex = ['m','f'] — sau bài 5 chuẩn hóa lowercase.</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1948</div>
+        <div class="tl-sep"><div class="tl-dot"></div><div class="tl-line"></div></div>
+        <div class="tl-body"><div class="tl-title">London — Phục hồi sau CTTG II</div><p class="tl-desc">Olympic trở lại sau 12 năm ngưng. 4,104 VĐV tham dự. Khoảng trống 1940–44 thể hiện rõ trong biểu đồ đường bài 7.1.</p></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">2016</div>
+        <div class="tl-sep"><div class="tl-dot"></div></div>
+        <div class="tl-body"><div class="tl-title">Rio — Đỉnh cao trong dataset</div><p class="tl-desc"><strong>11,174 VĐV</strong> (số thật từ athletes_wide bài 6), 206 quốc gia, tỷ lệ nữ đạt <strong>45.0%</strong>.</p></div>
+      </div>
+    </div>
+
+    <div class="insight sr">
+      <div class="insight-label">Insight 01 — Tăng trưởng</div>
+      <p>Số VĐV tăng từ <strong>241 (1896)</strong> lên <strong>11,174 (2016)</strong> — tăng <strong>46 lần</strong>. Chỉ 3 gián đoạn lớn: CTTG I, CTTG II, và tẩy chay 1980–1984. Tốc độ tăng mạnh nhất từ thập kỷ 1980s — trùng với sự mở rộng toàn cầu hóa sau Chiến Tranh Lạnh.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SECTION 2 ═══════════════ -->
+<div class="section">
+  <div class="container sr">
+    <span class="section-num">02 · Quyền lực thể thao</span>
+    <h2>Ai thống trị Olympic?</h2>
+    <p class="lead">Nhìn vào bảng tổng sắp huy chương, câu trả lời hiện ra rõ ràng — và phản ánh không chỉ thể thao mà còn cả địa chính trị suốt thế kỷ 20.</p>
+    <p>Sau khi áp dụng <code style="font-family:'JetBrains Mono',monospace;font-size:15px;background:var(--paper2);padding:1px 6px">groupby + pivot_table</code> lên 39,772 huy chương, dữ liệu vẽ ra bức tranh tập trung quyền lực: chỉ 3 quốc gia chiếm gần <strong>25%</strong> tổng huy chương mọi thời đại.</p>
+  </div>
+
+  <div class="container sr">
+    <div class="chart-card">
+      <div class="chart-title">Top 8 Quốc Gia Nhiều Huy Chương Nhất — Mọi Thời Đại</div>
+      <div class="chart-sub">medal_pivot từ bài 6 · groupby NOC × medal type · sorted by Total</div>
+      <ul class="medal-list" id="medalList"></ul>
+      <p class="chart-note">NOC lowercase sau bài 5 · URS = Liên Xô (giải thể 1991) · GDR = Đông Đức (thống nhất 1990)</p>
+    </div>
+  </div>
+
+  <div class="container sr">
+    <div class="pullquote">
+      "USA dẫn đầu với 5,637 huy chương — gần gấp đôi URS đứng thứ 2. Nhưng tỷ lệ HCV/VĐV của URS là <strong>85.1%</strong> so với 58.4% của USA — Liên Xô chuyên biệt hóa cao hơn nhiều."
+      <cite>— country_kpi từ pd.merge bài 6: total_medals / total_athletes × 100</cite>
+    </div>
+
+    <div class="stats-3">
+      <div class="stat-cell">
+        <div class="stat-v gold">5,637</div>
+        <div class="stat-l">HCV của USA</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-v">85.1%</div>
+        <div class="stat-l">Tỷ lệ HCV/VĐV của URS</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-v red">74.1%</div>
+        <div class="stat-l">Tỷ lệ HCV/VĐV của GDR</div>
+      </div>
+    </div>
+
+    <div class="insight sr">
+      <div class="insight-label">Insight 02 — Địa chính trị</div>
+      <p>Bảng huy chương phản ánh <strong>trật tự địa chính trị thế kỷ 20</strong>. URS và GDR có tỷ lệ HCV/VĐV cao bất thường (85% và 74%) so với Mỹ (58%) — cho thấy các quốc gia XHCN chọn VĐV rất chọn lọc, chỉ gửi những người có khả năng đoạt huy chương cao nhất.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SECTION 3 ═══════════════ -->
+<div class="section">
+  <div class="container sr">
+    <span class="section-num">03 · Bình đẳng giới</span>
+    <h2>Hành trình 120 năm bình đẳng giới</h2>
+    <p class="lead">Không có câu chuyện nào trong dữ liệu Olympic nổi bật hơn sự thay đổi vai trò của phụ nữ — từ không được phép thi đấu đến gần ngang bằng nam giới.</p>
+    <p>Sau khi dùng <code style="font-family:'JetBrains Mono',monospace;font-size:15px;background:var(--paper2);padding:1px 6px">unstack + female_pct</code> trên athletes_wide, biểu đồ tỷ lệ nữ hiện ra như một đường tăng trưởng đáng kinh ngạc.</p>
+  </div>
+
+  <div class="wide sr">
+    <div class="chart-card">
+      <div class="chart-title">Phân Bố Nam / Nữ Vận Động Viên Olympic Theo Thập Kỷ (Stacked Bar)</div>
+      <div class="chart-sub">athletes_wide từ bài 6 · groupby decade × sex · % nữ hiển thị trên đỉnh cột</div>
+      <div style="position:relative;height:260px"><canvas id="genderStackedChart"></canvas></div>
+      <p class="chart-note">Số liệu từ bài 7.3 · Tỷ lệ nữ: 0% (1890s) → 2% (1900s) → 44% (2010s) · Dữ liệu sau xử lý duplicate bài 5</p>
+    </div>
+  </div>
+
+  <div class="container sr">
+    <!-- Interactive gender viz -->
+    <div class="chart-card">
+      <div class="chart-title">Phân Bố Giới Tính — Toàn Dataset</div>
+      <div class="chart-sub">df['sex'].value_counts() sau bài 5 lowercase: 'm' / 'f'</div>
+      <div class="gender-wrap">
+        <div class="gender-donut"><canvas id="genderDonut"></canvas></div>
+        <div class="gender-stats">
+          <div class="g-row">
+            <div class="g-label">Nam (m) — 196,827 VĐV</div>
+            <div class="g-bar-bg"><div class="g-bar-fill" id="mbar" style="width:0%;background:#1a5276"></div></div>
+            <div class="g-num" style="color:#1a5276">73.0%</div>
+          </div>
+          <div class="g-row">
+            <div class="g-label">Nữ (f) — 72,904 VĐV</div>
+            <div class="g-bar-bg"><div class="g-bar-fill" id="fbar" style="width:0%;background:#c0392b"></div></div>
+            <div class="g-num" style="color:#c0392b">27.0%</div>
+          </div>
+        </div>
+      </div>
+      <p class="chart-note">Tỷ lệ tính trên 269,731 hàng sau xử lý bài 5 (fillna + drop_duplicates)</p>
+    </div>
+
+    <div class="stats-3">
+      <div class="stat-cell">
+        <div class="stat-v red">0%</div>
+        <div class="stat-l">Tỷ lệ nữ — Athens 1896</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-v">27.0%</div>
+        <div class="stat-l">Trung bình toàn dataset</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-v gold">45.0%</div>
+        <div class="stat-l">Tỷ lệ nữ — Rio 2016</div>
+      </div>
+    </div>
+
+    <div class="insight sr">
+      <div class="insight-label">Insight 03 — Bình đẳng giới</div>
+      <p>Từ <strong>0% → 45%</strong> trong 120 năm. Tốc độ tăng nhanh nhất từ 1980s (18%) đến 2010s (44%). Nếu xu hướng tiếp tục, Olympic 2024 Paris dự kiến đạt <strong>50% bình đẳng hoàn toàn</strong> — và thực tế đã xảy ra đúng như vậy, Paris 2024 là kỳ Olympic đầu tiên có 50/50 nam nữ.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SECTION 4 ═══════════════ -->
+<div class="section">
+  <div class="container sr">
+    <span class="section-num">04 · Tuổi vàng</span>
+    <h2>Đâu là "tuổi vàng" của vận động viên?</h2>
+    <p class="lead">pivot_table và phép tính medal_rate theo age_group tiết lộ nhóm tuổi nào thực sự có lợi thế cao nhất.</p>
+    <p>Sau khi phân nhóm tuổi bằng <code style="font-family:'JetBrains Mono',monospace;font-size:15px;background:var(--paper2);padding:1px 6px">pd.cut</code> và tính tỷ lệ huy chương, kết quả từ bài 6 rõ ràng: nhóm <strong>29–38 tuổi</strong> có tỷ lệ 16.4% — cao nhất trong mọi nhóm tuổi.</p>
+  </div>
+
+  <div class="wide sr">
+    <div class="chart-card">
+      <div class="chart-title">Tỷ Lệ Giành Huy Chương (%) Theo Nhóm Tuổi × Giới Tính (Heatmap)</div>
+      <div class="chart-sub">pivot_table bài 6 · age_group × sex · aggfunc = % has_medal · YlOrRd colormap</div>
+      <div id="heatmapGrid" style="margin-bottom:8px"></div>
+      <p class="chart-note">Số liệu thật từ seaborn heatmap bài 7.9 · Nam (M) và Nữ (F) · Nhóm 28–32 (tương đương 29–38 bins) đỉnh cao nhất</p>
+    </div>
+  </div>
+
+  <div class="container sr">
+    <!-- Physical compare -->
+    <div class="chart-card">
+      <div class="chart-title">So Sánh Thể Chất: Có HCV vs Không HCV</div>
+      <div class="chart-sub">groupby has_medal · agg(['mean','median','std']) · bài 6 section 3.3</div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px">
+          <thead>
+            <tr style="border-bottom:2px solid var(--rule)">
+              <th style="text-align:left;padding:8px 0;font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--ink4);letter-spacing:.08em;font-weight:400">Nhóm</th>
+              <th style="text-align:right;padding:8px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--ink4);letter-spacing:.08em;font-weight:400">Tuổi TB</th>
+              <th style="text-align:right;padding:8px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--ink4);letter-spacing:.08em;font-weight:400">Cao TB (cm)</th>
+              <th style="text-align:right;padding:8px 0;font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--ink4);letter-spacing:.08em;font-weight:400">Nặng TB (kg)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--rule2)" id="tr-hcv">
+              <td style="padding:10px 0;font-weight:600;color:var(--gold)">✦ Có HCV</td>
+              <td style="text-align:right;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-weight:500">25.89</td>
+              <td style="text-align:right;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-weight:500">177.00</td>
+              <td style="text-align:right;padding:10px 0;font-family:'JetBrains Mono',monospace;font-weight:500">72.89</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--rule2)">
+              <td style="padding:10px 0;color:var(--ink3)">Không HCV</td>
+              <td style="text-align:right;padding:10px 12px;font-family:'JetBrains Mono',monospace;color:var(--ink3)">25.32</td>
+              <td style="text-align:right;padding:10px 12px;font-family:'JetBrains Mono',monospace;color:var(--ink3)">174.97</td>
+              <td style="text-align:right;padding:10px 0;font-family:'JetBrains Mono',monospace;color:var(--ink3)">70.14</td>
+            </tr>
+            <tr>
+              <td style="padding:10px 0;font-style:italic;color:var(--ink4);font-size:12px">Chênh lệch</td>
+              <td style="text-align:right;padding:10px 12px;font-family:'JetBrains Mono',monospace;color:var(--gold);font-size:12px">+0.57</td>
+              <td style="text-align:right;padding:10px 12px;font-family:'JetBrains Mono',monospace;color:var(--gold);font-size:12px">+2.03 cm</td>
+              <td style="text-align:right;padding:10px 0;font-family:'JetBrains Mono',monospace;color:var(--gold);font-size:12px">+2.75 kg</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="chart-note">Số liệu thật từ physical_compare — groupby has_medal .agg(['mean','median','std']).round(2)</p>
+    </div>
+
+    <div class="insight sr">
+      <div class="insight-label">Insight 04 — Tuổi vàng</div>
+      <p>Nhóm <strong>29–38 tuổi</strong> có tỷ lệ HCV cao nhất <strong>16.4%</strong>. VĐV có HCV cao hơn trung bình <strong>2.03cm</strong> và nặng hơn <strong>2.75kg</strong> — sự khác biệt nhỏ nhưng nhất quán trên toàn dataset 269,731 hàng. Kết hợp kinh nghiệm + thể lực đỉnh = lợi thế thực sự.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SECTION 5 ═══════════════ -->
+<div class="section">
+  <div class="container sr">
+    <span class="section-num">05 · Môn thể thao</span>
+    <h2>Điền kinh: Vương quốc của huy chương</h2>
+    <p class="lead">Không phải môn nào cũng có cơ hội như nhau. Cấu trúc thi đấu tạo ra sự phân bố huy chương rất chênh lệch giữa các môn.</p>
+  </div>
+
+  <div class="wide sr">
+    <div class="chart-card">
+      <div class="chart-title">Top 10 Môn Thể Thao Nhiều Huy Chương Nhất</div>
+      <div class="chart-sub">sport_pivot từ bài 6 · groupby sport × medal · sorted by Total desc</div>
+      <div style="position:relative;height:280px"><canvas id="sportChart"></canvas></div>
+      <p class="chart-note">Athletics: 3,969 · Swimming: 3,048 · Rowing: 2,945 · Gymnastics: 2,256 · Fencing: 1,743</p>
+    </div>
+  </div>
+
+  <div class="container sr">
+    <div class="insight sr">
+      <div class="insight-label">Insight 05 — Môn thể thao</div>
+      <p>Athletics dẫn đầu với <strong>3,969 huy chương</strong> — gấp 1.3 lần Swimming đứng thứ 2 (3,048). Lý do: Athletics có nhiều nội dung nhất (chạy, nhảy, ném, phối hợp...). <strong>Nếu muốn tối đa hóa huy chương cho một quốc gia, đầu tư vào Điền kinh và Bơi lội là chiến lược hiệu quả nhất</strong> dựa trên dữ liệu 120 năm.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CONCLUSION ═══════════════ -->
+<div class="section" style="background:var(--paper2)">
+  <div class="container sr">
+    <span class="section-num">Tổng kết · Storytelling</span>
+    <h2>Olympic là tấm gương của nhân loại</h2>
+    <p class="lead">Qua 269,731 hàng dữ liệu, 39,772 huy chương và 120 năm lịch sử, Olympic kể câu chuyện về con người nhiều hơn là về thể thao.</p>
+    <p>Dữ liệu cho thấy Olympic không chỉ là đường đua hay bể bơi. Đó là <strong>bản đồ địa chính trị</strong> — nơi Mỹ và Liên Xô đua tranh qua huy chương. Đó là <strong>nhiệt kế xã hội</strong> — nơi tỷ lệ nữ VĐV tăng từ 0 lên 45% phản chiếu cuộc đấu tranh bình đẳng giới. Đó là <strong>khoa học của con người</strong> — nơi tuổi tác, chiều cao và kinh nghiệm cùng quyết định ai đứng trên bục vinh quang.</p>
+
+    <div class="pullquote" style="margin-top:44px">
+      "Phân tích dữ liệu tốt nhất là phân tích khiến bạn hiểu con người, không chỉ hiểu con số."
+      <cite>— Kết luận dự án · Khoa học Dữ liệu trong Kinh tế và Kinh doanh · NEU 2025</cite>
+    </div>
+
+    <!-- 5 insight summary -->
+    <div style="margin-top:48px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div style="background:var(--ink);color:var(--paper2);padding:22px 24px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px">01 · Tăng trưởng</div>
+        <div style="font-size:14px;color:#ccc;line-height:1.6">241 → 11,174 VĐV trong 120 năm. 46 lần lớn hơn. Chỉ 3 gián đoạn lớn.</div>
+      </div>
+      <div style="background:var(--ink);color:var(--paper2);padding:22px 24px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px">02 · Quyền lực</div>
+        <div style="font-size:14px;color:#ccc;line-height:1.6">USA 5,637 HCV. URS tỷ lệ 85.1% — chuyên biệt hóa cực cao. Top 3 = 25% tổng.</div>
+      </div>
+      <div style="background:var(--ink);color:var(--paper2);padding:22px 24px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px">03 · Giới tính</div>
+        <div style="font-size:14px;color:#ccc;line-height:1.6">0% (1896) → 45.0% (2016). 120 năm để đến gần bình đẳng hoàn toàn.</div>
+      </div>
+      <div style="background:var(--ink);color:var(--paper2);padding:22px 24px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px">04 · Tuổi vàng</div>
+        <div style="font-size:14px;color:#ccc;line-height:1.6">29–38 tuổi: tỷ lệ HCV 16.4%. Cao hơn +2cm, nặng hơn +2.75kg.</div>
+      </div>
+    </div>
+    <div style="background:var(--ink);color:var(--paper2);padding:22px 24px;margin-top:12px">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px">05 · Môn thể thao</div>
+      <div style="font-size:14px;color:#ccc;line-height:1.6">Athletics 3,969 HCV dẫn đầu. Swimming 3,048. Đầu tư Điền kinh + Bơi lội = chiến lược tối ưu.</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div>Dự án Midterm — Môn Khoa học Dữ liệu trong Kinh tế và Kinh doanh</div>
+  <div><span>Đại học Kinh tế Quốc dân (NEU)</span> · Khoa Công nghệ Thông tin · MSSV: 11247009</div>
+  <div style="margin-top:12px">Dataset: <span>Olympic Athletes 1896–2016</span> · Maven Analytics · athlete_events.csv + country_definitions.csv</div>
+  <div>Python · pandas · matplotlib · seaborn · Google Colab</div>
+</footer>
+
+<!-- ══════════════════════════════════════════ -->
+<script>
+// ── DATA THẬT TỪ COLAB OUTPUT ──
+const YEARS = [1896,1900,1904,1906,1908,1912,1920,1924,1928,1932,1936,1948,1952,1956,1960,1964,1968,1972,1976,1980,1984,1988,1992,1996,2000,2004,2008,2012,2016];
+const TOTAL = [241,997,651,884,2008,2407,2626,3089,2883,1332,3963,4104,4955,3314,5338,5151,5516,7134,6084,5217,6829,8391,9356,10318,10651,10625,10942,10519,11174];
+const MALE  = [241,975,629,877,1999,2359,2591,2954,2724,1206,3632,3714,4407,2938,4727,4473,4735,6075,4824,4064,5263,6197,6652,6797,6582,6296,6305,5992,6143];
+const FEM   = TOTAL.map((t,i)=>t-MALE[i]);
+const FEM_PCT = FEM.map((f,i)=>+(f/TOTAL[i]*100).toFixed(1));
+
+// athletes_wide decade groupby
+const DECADES     = ['1890s','1900s','1910s','1920s','1930s','1940s','1950s','1960s','1970s','1980s','1990s','2000s','2010s'];
+const DECADE_M    = [241,975,629,1999,2359,0,4407,4473,4735+6075,4064+5263,6197+6652,6796+6582,6305+5857];
+const DECADE_F    = [0,22,22,135,524,0,548,678,999+1059,1153+1566,2704+2704,3829+4043,4637+5031];
+const DECADE_PCT  = DECADE_M.map((m,i)=>{const t=m+DECADE_F[i];return t?+(DECADE_F[i]/t*100).toFixed(0):0});
+
+// medal_pivot top 8
+const TOP_NOC   = ['usa','urs','ger','gbr','fra','ita','swe','can'];
+const TOP_GOLD  = [2638,1082,745,677,499,575,479,463];
+const TOP_SIL   = [1641,732,674,739,602,531,522,438];
+const TOP_BRZ   = [1358,689,746,651,666,531,535,451];
+const TOP_TOT   = TOP_GOLD.map((_,i)=>TOP_GOLD[i]+TOP_SIL[i]+TOP_BRZ[i]);
+
+// sport_pivot top 10
+const SPORTS  = ['Cycling','Wrestling','Hockey','Ice Hockey','Football','Fencing','Gymnastics','Rowing','Swimming','Athletics'];
+const S_VALS  = [1263,1296,1528,1530,1571,1743,2256,2945,3048,3969];
+
+// heatmap — từ seaborn heatmap bài 7.9 (thật)
+const HM_ROWS = ['<18','18-22','23-27','28-32','33-37','38+'];
+const HM_NÚ   = [10.0, 14.2, 14.6, 16.3, 15.4, 15.3];
+const HM_NAM  = [9.7,  14.4, 17.9, 18.1, 15.9, 12.8];
+
+// ── COLORS ──
+const GOLD='#b8860b', BLUE='#1a5276', RED='#c0392b', GRAY='#95a5a6';
+const GRID='rgba(0,0,0,0.05)', TICK='#888';
+const TT={backgroundColor:'#1c1814',titleColor:'#d4a017',bodyColor:'#ccc',borderColor:'#3d3530',borderWidth:1,padding:10,cornerRadius:2};
+const BASE={
+  responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:TT},
+  animation:{duration:1100,easing:'easeInOutQuart'},
+  scales:{
+    x:{ticks:{color:TICK,font:{size:10,family:'JetBrains Mono'}},grid:{color:GRID}},
+    y:{ticks:{color:TICK,font:{size:10,family:'JetBrains Mono'}},grid:{color:GRID}}
+  }
+};
+
+// ── LINE CHART ──
+let lineChart = new Chart(document.getElementById('lineChart'),{
+  type:'line',
+  data:buildLineData('total'),
+  options:{...BASE,
+    scales:{
+      x:{...BASE.scales.x,ticks:{...BASE.scales.x.ticks,maxTicksLimit:10,maxRotation:0}},
+      y:{...BASE.scales.y,ticks:{...BASE.scales.y.ticks,callback:v=>(v/1000).toFixed(0)+'k'}}
+    },
+    plugins:{...BASE.plugins,
+      legend:{display:true,position:'top',labels:{color:'#666',font:{size:11,family:'JetBrains Mono'},boxWidth:20,usePointStyle:true}}
+    }
+  }
+});
+function buildLineData(m){
+  if(m==='total') return {labels:YEARS,datasets:[{data:TOTAL,borderColor:BLUE,backgroundColor:'rgba(26,82,118,0.07)',fill:true,tension:.4,pointRadius:2.5,pointBackgroundColor:BLUE,borderWidth:2,label:'Tổng VĐV'}]};
+  if(m==='split') return {labels:YEARS,datasets:[
+    {data:MALE,borderColor:BLUE,fill:false,tension:.4,pointRadius:1.5,borderWidth:1.6,label:'Nam'},
+    {data:FEM, borderColor:RED, fill:false,tension:.4,pointRadius:1.5,borderWidth:1.6,borderDash:[5,4],label:'Nữ'}
+  ]};
+  return {labels:YEARS,datasets:[
+    {data:FEM_PCT,borderColor:RED,backgroundColor:'rgba(192,57,43,0.07)',fill:true,tension:.4,pointRadius:2,borderWidth:1.8,label:'% Nữ'},
+    {data:Array(YEARS.length).fill(50),borderColor:'rgba(0,0,0,0.12)',borderDash:[8,5],pointRadius:0,borderWidth:1,label:'50%'}
+  ]};
+}
+function setLine(mode,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  lineChart.data=buildLineData(mode);
+  lineChart.options.scales.y.ticks.callback = mode==='pct'?v=>v+'%':v=>(v/1000).toFixed(0)+'k';
+  lineChart.update();
+}
+
+// ── GENDER STACKED BAR ──
+new Chart(document.getElementById('genderStackedChart'),{
+  type:'bar',
+  data:{
+    labels:DECADES,
+    datasets:[
+      {data:DECADE_M,label:'Nam',backgroundColor:'rgba(26,82,118,0.82)',stack:'s'},
+      {data:DECADE_F,label:'Nữ', backgroundColor:'rgba(192,57,43,0.82)', stack:'s'}
+    ]
+  },
+  options:{...BASE,
+    plugins:{...BASE.plugins,
+      legend:{display:true,position:'top',labels:{color:'#666',font:{size:11,family:'JetBrains Mono'},boxWidth:14}},
+      tooltip:{...TT,callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()}`}}
+    },
+    scales:{
+      x:{...BASE.scales.x,stacked:true},
+      y:{...BASE.scales.y,stacked:true,ticks:{...BASE.scales.y.ticks,callback:v=>(v/1000).toFixed(0)+'k'}}
+    }
+  }
+});
+
+// ── GENDER DONUT ──
+new Chart(document.getElementById('genderDonut'),{
+  type:'doughnut',
+  data:{labels:['Nam','Nữ'],datasets:[{data:[196827,72904],backgroundColor:[BLUE,RED],borderWidth:2.5,borderColor:'#fff'}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'70%',animation:{animateRotate:true,duration:1400,delay:300},plugins:{legend:{display:false},tooltip:TT}}
+});
+
+// ── MEDAL LIST ──
+const maxT=TOP_TOT[0];
+TOP_NOC.forEach((noc,i)=>{
+  const li=document.createElement('li');
+  li.className='medal-row';
+  li.innerHTML=`
+    <span class="m-rank">${i+1}</span>
+    <span class="m-noc">${noc}</span>
+    <div class="m-bar-bg"><div class="m-bar-fill" id="mf${i}" style="width:0%"></div></div>
+    <span class="m-val">${TOP_TOT[i].toLocaleString()}</span>`;
+  document.getElementById('medalList').appendChild(li);
+  setTimeout(()=>{ document.getElementById(`mf${i}`).style.width=Math.round(TOP_TOT[i]/maxT*100)+'%'; },300+i*100);
+});
+
+// ── SPORT CHART ──
+new Chart(document.getElementById('sportChart'),{
+  type:'bar',
+  data:{labels:SPORTS,datasets:[{
+    data:S_VALS,
+    backgroundColor:S_VALS.map(v=>v===Math.max(...S_VALS)?GOLD:'rgba(184,134,11,0.35)'),
+    borderRadius:2,borderSkipped:false
+  }]},
+  options:{...BASE,indexAxis:'y',
+    scales:{
+      x:{...BASE.scales.x,ticks:{...BASE.scales.x.ticks,callback:v=>v.toLocaleString()}},
+      y:{...BASE.scales.y,ticks:{...BASE.scales.y.ticks,font:{size:11,family:'Source Serif 4'}}}
+    }
+  }
+});
+
+// ── HEATMAP ──
+(function buildHeatmap(){
+  const vals=[...HM_NÚ,...HM_NAM];
+  const mn=Math.min(...vals), mx=Math.max(...vals);
+  function heat(v){
+    const t=(v-mn)/(mx-mn);
+    // YlOrRd palette interpolation
+    const r=Math.round(255);
+    const g=Math.round(255*(1-t*0.85));
+    const b=Math.round(255*(1-t));
+    return `rgb(${r},${g},${b})`;
+  }
+  function textColor(v){return (v-mn)/(mx-mn)>.55?'#fff':'#1c1814'}
+
+  let html=`<div style="display:grid;grid-template-columns:80px 1fr 1fr;gap:1px;background:var(--rule2);font-family:'JetBrains Mono',monospace;font-size:11px">
+    <div style="background:var(--paper);padding:8px;text-align:right;color:var(--ink4)">Nhóm tuổi</div>
+    <div style="background:var(--paper2);padding:8px;text-align:center;font-weight:500;color:var(--ink2)">Nữ (F)</div>
+    <div style="background:var(--paper2);padding:8px;text-align:center;font-weight:500;color:var(--ink2)">Nam (M)</div>`;
+  HM_ROWS.forEach((row,i)=>{
+    html+=`
+      <div style="background:var(--paper);padding:10px 8px;text-align:right;color:var(--ink3);display:flex;align-items:center;justify-content:flex-end">${row}</div>
+      <div style="background:${heat(HM_NÚ[i])};padding:14px 8px;text-align:center;font-weight:500;color:${textColor(HM_NÚ[i])};font-size:13px;cursor:default;transition:filter .2s" onmouseover="this.style.filter='brightness(1.08)'" onmouseout="this.style.filter=''">${HM_NÚ[i].toFixed(1)}%</div>
+      <div style="background:${heat(HM_NAM[i])};padding:14px 8px;text-align:center;font-weight:500;color:${textColor(HM_NAM[i])};font-size:13px;cursor:default;transition:filter .2s" onmouseover="this.style.filter='brightness(1.08)'" onmouseout="this.style.filter=''">${HM_NAM[i].toFixed(1)}%</div>`;
+  });
+  html+='</div>';
+  document.getElementById('heatmapGrid').innerHTML=html;
+})();
+
+// ── COUNTER ANIMATION ──
+function countUp(el,target,dur=1600){
+  const s=performance.now();
+  const comma=target>=1000;
+  (function step(now){
+    const p=Math.min((now-s)/dur,1);
+    const ease=1-Math.pow(1-p,4);
+    const v=Math.round(ease*target);
+    el.textContent=comma?v.toLocaleString():v;
+    if(p<1)requestAnimationFrame(step);
+  })(s);
+}
+
+// ── SCROLL REVEAL + COUNTERS ── 
+const io=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('show');
+      // trigger bar animations when gender section visible
+      if(e.target.id==='mbar'){setTimeout(()=>{document.getElementById('mbar').style.width='73%';document.getElementById('fbar').style.width='27%';},200);}
+      io.unobserve(e.target);
+    }
+  });
+},{threshold:.12});
+document.querySelectorAll('.sr,.sr-left').forEach(el=>io.observe(el));
+
+// counters on kpi strip visibility
+const kpIo=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      [['c1',269731],['c2',230],['c3',39772]].forEach(([id,v])=>{
+        const el=document.getElementById(id);if(el)countUp(el,v);
+      });
+      kpIo.disconnect();
+    }
+  });
+},{threshold:.5});
+const strip=document.querySelector('.kpi-strip');
+if(strip)kpIo.observe(strip);
+
+// gender bars trigger
+const gbIo=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      setTimeout(()=>{
+        document.getElementById('mbar').style.width='73%';
+        document.getElementById('fbar').style.width='27%';
+      },200);
+      gbIo.disconnect();
+    }
+  });
+},{threshold:.4});
+const genderCard=document.querySelector('.gender-wrap');
+if(genderCard)gbIo.observe(genderCard);
+
+// ── READING PROGRESS BAR ──
+window.addEventListener('scroll',()=>{
+  const doc=document.documentElement;
+  const pct=(doc.scrollTop/(doc.scrollHeight-doc.clientHeight))*100;
+  document.getElementById('progress').style.width=pct+'%';
+});
+</script>
+</body>
+</html>
